@@ -52,9 +52,9 @@ In order to cover a wide range of use cases out-of-the-box, Luna features built-
 
     oauthData = OAuthData "<cons. api key>" "<cons. secret>" "<oauth token>" "<oauth token secret>"
     resp = Http.post "https://api.twitter.com/1.1/statuses/update.json"
-       . setParam "status" (Just "Luna is awesome")
-       . setOAuth1 oauthData
-       . perform
+         . setParam "status" (Just "Luna is awesome")
+         . setOAuth1 oauthData
+         . perform
 
 OAuth2 flow is a little bit more involved, but the wrappers try to make it as painless as possible: you need to fetch the access token (using `OAuth2.fetchAccessToken`) and only then it can be used to authenticate the requests. To encapsulate all the necessary data, an `OAuth2Data` needs to be used. However, when you are integrating with a specific service, like Twitter, it is advisable to create a simple wrappers for the invariants (the urls). An example is worth a thousand words:
 
