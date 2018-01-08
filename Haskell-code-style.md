@@ -38,7 +38,11 @@ Being sure that we can trust the code is very important, thus:
 # Data type definitions
   * Always generate Lens instances for single constructor data types.
   * Never generate Lens instances for multi-constructor data types.
-  * If it is possible and logically correct, always derive following instances for your data types: `Show`, `Eq`, `Ord`, `NFData`
+  * If it is possible and logically correct, always derive following instances for your data types: 
+    * general: `Show`, `Eq`, `Ord`, `NFData`, `Generic`
+    * parametric-1 types: `Functor`, `Applicative`, `Alternative` 
+    * monads: `Monad`, `MonadFix`
+    * monad transformers: `MonadTrans`
   * Prefer named fields over unnamed ones. You can use unnamed fields if and only if at least one of those holds true:
     * Your data type is used locally and you will never need separate field access (preferably only within a single module)
     * You are sure nobody will ever need a separate field access (only accessing all the fields make sense).
@@ -88,6 +92,27 @@ Being sure that we can trust the code is very important, thus:
         | Rectangle Double Double
         deriving (Show)
     ```
+  * Sort deriving classes in alphabetic order.
+
+# Lenses
+If multiple data types need field of the same name and you want to generate Lens instances for it, use Prologue's Lens wrappers as follow:
+
+```
+data Vector = Vector { __x :: Double, __y::Double, __z::Double } deriving (Show)
+data Point  = Point  { __x :: Double, __y::Double              } deriving (Show)
+makeLenses ''Vector
+makeLenses ''Point
+
+class           Dim1 a where x :: Lens' a Double
+class Dim1 a => Dim2 a where y :: Lens' a Double
+
+instance Dim1 Vector where x = vector_x
+instance Dim2 Vector where y = vector_y
+instance Dim1 Point  where x = point_x 
+instance Dim2 Point  where y = point_y 
+```
+Names like `vector_x`, `vector_y`, `point_x` and `point_y` are automatically generated if you use double underscore instead of single in data type definition.
+
 
 # Functional dependencies vs type families
 Do not use `Functional Dependencies`. Use `Type Families` instead. Type families provide greater mechanism then functional dependencies in 99% use cases. If you think you are in this 1% you are probably wrong. Type families are a little more verbose, however they provide much better code reusability, composability and much clearer contexts. 
