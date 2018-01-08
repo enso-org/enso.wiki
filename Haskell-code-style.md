@@ -81,13 +81,41 @@ Being sure that we can trust the code is very important, thus:
         deriving (Show)
     ```
 
-### Type dependencies
+### Functional dependencies vs type families
 Do not use `Functional Dependencies`. Use `Type Families` instead. Type families provide greater mechanism then functional dependencies in 99% use cases. If you think you are in this 1% you are probably wrong. Type families are a little more verbose, however they provide much better code reusability, composability and much clearer contexts. 
 
-For example, instead of
+For example, given
 
 ```
-data Vector = Vector D
+data Vector = Vector { _x :: Double, _y :: Double, _z :: Double } deriving (Show)
+makeLenses ''Vector
+```
+
+instance of
+
+```
 class Sum a b c | a b -> c where
    add :: a -> b -> c
+
+instance Sum Double Double Double where add = (+)
+instance Sum Double Vector Vector where add n              (Vector x y z)    = Vector (x+n)  (y+n)  (z+n)
+instance Sum Vector Double Vector where add (Vector x y z) n                 = Vector (x+n)  (y+n)  (z+n)
+instance Sum Vector Vector Vector where add (Vector x y z) (Vector x' y' z') = Vector (x+x') (y+y') (z+z')
+```
+
+you should write
+
+```
+type family SumOf a b
+class Sum a b where
+   add :: a -> b -> SumOf a b
+
+type instance SumOf Double Double = Double
+type instance SumOf Vector Double = Vector
+type instance SumOf Double Vector = Vector
+type instance SumOf Vector Vector = Vector
+instance Sum Double Double where add = (+)
+instance Sum Double Vector where add n              (Vector x y z)    = Vector (x+n)  (y+n)  (z+n)
+instance Sum Vector Double where add (Vector x y z) n                 = Vector (x+n)  (y+n)  (z+n)
+instance Sum Vector Vector where add (Vector x y z) (Vector x' y' z') = Vector (x+x') (y+y') (z+z')
 ```
