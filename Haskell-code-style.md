@@ -2,6 +2,13 @@
 * Indentations are always 4 spaces, no tabs are allowed.
 * Lines of code should not end with any empty spaces (most editor make it automatically for you)
 
+# Comments in code
+* Commenting code is a bad practice. Comments expire fast and are not validated. Code should be auto-explanatory. It should be written in such way, that reading it will guide you over what it does. If your code is too long or it is not obvious what it does by fast looking at it, you should split it over well-named functions.
+* Use comments to indicate bugs, todos and third party bugs (preferably with a link to a bug tracker / discussion)
+* Use comments to explain why your code is safe (as described in later chapter).
+* Use comments to disable code while developing it.
+* Do not use comments otherwise.
+
 
 # Naming
 The following are general naming rules you should follow. There are more context-specific rules and you will find them in the following sections. 
@@ -134,3 +141,16 @@ foo :: Ctx a b => a -> b -> Int
 ```
 
 It will be rejected by the compiler.
+
+
+# Type families
+* Prefer using open type families over closed ones, because they implement [Open World Assumption](https://en.wikipedia.org/wiki/Open-world_assumption). Closed type families are useful if you want a "fallback option" when checking types. For example:
+
+```
+type family SumOf where
+  SumOf Vector a      = Vector
+  SumOf a      Vector = Vector
+  SumOf a      a      = a
+```
+is completely valid if you are sure, that SumOf should work only for pair of (any type and `Vector`), (`Vector` and any type) or (the same two types). Only if you can prove that it should never be extended further, use closed type families.
+
