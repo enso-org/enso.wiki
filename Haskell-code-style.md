@@ -7,6 +7,7 @@
 * Use comments to indicate bugs, todos and third party bugs (preferably with a link to a bug tracker / discussion)
 * Use comments to explain why your code is safe (as described in later chapter).
 * Use comments to disable code while developing it.
+* Always use comments to indicate where a mathematical formula comes from.
 * Do not use comments otherwise.
 
 
