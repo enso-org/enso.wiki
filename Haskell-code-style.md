@@ -119,3 +119,18 @@ instance Sum Double Vector where add n              (Vector x y z)    = Vector (
 instance Sum Vector Double where add (Vector x y z) n                 = Vector (x+n)  (y+n)  (z+n)
 instance Sum Vector Vector where add (Vector x y z) (Vector x' y' z') = Vector (x+x') (y+y') (z+z')
 ```
+
+In order to make one of the issues with type families more obvious, consider the following function type:
+
+```
+foo :: Sum a b c => a -> b -> Int
+```
+
+It just means that we take two things `a` and `b`, which should be addable, but we don't care about the result (for example we are guaranteed it feels some constraints - like it could be printable) and we result an `Int`. We've got an unused type variable `c` in the context head, but there is currenlty no way to hide it (unless GHC supports ImpredicatibleContexts, but even then it would be an anti-pattern in such cases). So we cannot now define:
+
+```
+type Ctx a b = forall c. Sum a b
+foo :: Ctx a b => a -> b -> Int
+```
+
+It will be rejected by the compiler.
