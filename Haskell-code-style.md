@@ -5,11 +5,11 @@
 
 ### Code alignment
 * Try to align parts of expressions, which are vertically similar. This rule is used in all the examples in this document, so you can easily see how it is done in practice. To grasp the idea fast, consider:
-```
-people   <- getAllPeople <$> worlds
-names    <- getName      <$> people 
-surnames <- getSurnames  <$> names
-```
+  ```
+  people   <- getAllPeople <$> worlds
+  names    <- getName      <$> people 
+  surnames <- getSurnames  <$> names
+  ```
 
 * Data type definitions
   * Always generate Lens instances for single constructor data types.
