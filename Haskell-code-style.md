@@ -1,7 +1,23 @@
 ### Code layout 
-
 * Indentations are always 4 spaces, no tabs are allowed.
 * Lines of code should not end with any empty spaces (most editor make it automatically for you)
+
+
+### Naming
+The following are general naming rules you should follow. There are more context-specific rules and you will find them in the following sections. 
+* Names in general (variables,functions,types) are written using camel case convention and it should be easily understandable what a particular name means. For example names like `a` or `b` are allowed in very specific use cases like `flip (a,b) = (b,a)`, however you cannot use them to keep temporary data in a where clause.
+
+
+### Libraries
+* The basic library is `Prologue`, you should always disable `Prelude` auto import and import `Prologue` instead. Please be sure to read the source code of `Prologue`. In most cases it is compatible with `Prelude`, however it was designed with safety in the first place, so there are some basic differences. For example the `head` function returns value encoded in `Maybe`. If you want the unsafe behaviour, use `unsafeHead` instead.
+
+
+### Safety 
+Being sure that we can trust the code is very important, thus:
+* Every non total function should be marked unsafe. For example `unsafeHead (a:_) = a`.
+* You cannot use unsafe functions in any bigger code block - only in a very small utils that obviously prove that the usage of unsafe function is safe in this context. Such functions should be marked unsafe if they do not guarantee totality. Please use comments to describe why you use unsafe function and why it is safe in a particular context unless it is very obvious.
+* Never use irrefutable patterns. Anything like `Just a = foo` is always wrong code. Always.
+
 
 ### Code alignment
 * Try to align parts of expressions, which are vertically similar. This rule is used in all the examples in this document, so you can easily see how it is done in practice. To grasp the idea fast, consider:
@@ -14,14 +30,11 @@
 ### Data type definitions
   * Always generate Lens instances for single constructor data types.
   * Never generate Lens instances for multi-constructor data types.
-  * If it is possible and logically correct, always derive following instances for your data types: `Show`, `Eq`, `Ord`, `NFData `
+  * If it is possible and logically correct, always derive following instances for your data types: `Show`, `Eq`, `Ord`, `NFData`
+  * Prefer named fields over unnamed ones. You can use unnamed fields if and only if at least one of those holds true:
+    * Your data type is used locally and you will never need separate field access (preferably only within a single module)
+    * You are sure nobody will ever need a separate field access (only accessing all the fields make sense).
 
-  * Write single constructor data types with unnamed fields within a single line:
-
-    ```
-    data Rectangle = Rectangle Double Double deriving (Show)
-    ```
-  
   * Write single constructor data types with named fields in multiple lines
 
     ```
@@ -41,15 +54,6 @@
     makeLenses [''Rectangle, ''Circle, ''Line]
     ``` 
 
-  * Write multiple constructor data types with unnamed fields in multiple lines:
-     
-    ```
-    data Shape 
-        = Circle Double 
-        | Rectangle Double Double
-        deriving (Show)
-    ```
-
   * Do not use names when writing multiple constructor data types. If you want to name your fields it is much better to create bundle of data types like:
 
     ```
@@ -61,3 +65,29 @@
       deriving (Show)
     makeLenses ''[Circle, Rectangle]
     ```
+
+  * Write single constructor data types with unnamed fields within a single line.  
+
+    ```
+    data Rectangle = Rectangle Double Double deriving (Show)
+    ```
+  
+  * Write multiple constructor data types with unnamed fields in multiple lines:
+     
+    ```
+    data Shape 
+        = Circle Double 
+        | Rectangle Double Double
+        deriving (Show)
+    ```
+
+### Type dependencies
+Do not use `Functional Dependencies`. Use `Type Families` instead. Type families provide greater mechanism then functional dependencies in 99% use cases. If you think you are in this 1% you are probably wrong. Type families are a little more verbose, however they provide much better code reusability, composability and much clearer contexts. 
+
+For example, instead of
+
+```
+data Vector = Vector D
+class Sum a b c | a b -> c where
+   add :: a -> b -> c
+```
