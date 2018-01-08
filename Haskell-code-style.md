@@ -11,7 +11,7 @@
   surnames <- getSurnames  <$> names
   ```
 
-* Data type definitions
+### Data type definitions
   * Always generate Lens instances for single constructor data types.
   * Never generate Lens instances for multi-constructor data types.
   * If it is possible and logically correct, always derive following instances for your data types: `Show`, `Eq`, `Ord`, `NFData `
