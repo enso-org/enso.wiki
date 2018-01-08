@@ -1,7 +1,7 @@
 ### Code layout 
 
 * Indentations are always 4 spaces, no tabs are allowed.
-* If you've got multiple
+* Lines of code should not end with any empty spaces (most editor make it automatically for you)
 
 ### Code alignment
 * Try to align parts of expressions, which are vertically similar. This rule is used in all the examples in this document, so you can easily see how it is done in practice. To grasp the idea fast, consider:
