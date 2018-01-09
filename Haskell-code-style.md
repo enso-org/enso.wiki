@@ -19,6 +19,55 @@ The following are general naming rules you should follow. There are more context
 # Libraries
 * The basic library is `Prologue`, you should always disable `Prelude` auto import and import `Prologue` instead. Please be sure to read the source code of `Prologue`. In most cases it is compatible with `Prelude`, however it was designed with safety in the first place, so there are some basic differences. For example the `head` function returns value encoded in `Maybe`. If you want the unsafe behaviour, use `unsafeHead` instead.
 
+# Extensions
+The following extensions are considered safe and you can use them freely. You can even enable all of them in your stack config file:
+```
+    - AllowAmbiguousTypes
+    - ApplicativeDo
+    - Arrows
+    - BangPatterns
+    - BinaryLiterals
+    - ConstraintKinds
+    - DataKinds
+    - DefaultSignatures
+    - DeriveDataTypeable
+    - DeriveFoldable
+    - DeriveFunctor
+    - DeriveGeneric
+    - DeriveTraversable
+    - DoAndIfThenElse
+    - DuplicateRecordFields
+    - EmptyDataDecls
+    - FlexibleContexts
+    - FlexibleInstances
+    - FunctionalDependencies
+    - GeneralizedNewtypeDeriving
+    - InstanceSigs
+    - LambdaCase
+    - MonadComprehensions
+    - MonadFailDesugaring
+    - MultiWayIf
+    - NamedWildCards
+    - NegativeLiterals
+    - NoImplicitPrelude
+    - NumDecimals
+    - OverloadedLabels
+    - PackageImports
+    - QuasiQuotes
+    - RankNTypes
+    - RecursiveDo
+    - ScopedTypeVariables
+    - StandaloneDeriving
+    - TemplateHaskell
+    - TupleSections
+    - TypeApplications
+    - TypeFamilies
+    - TypeFamilyDependencies
+    - TypeOperators
+    - ViewPatterns
+    - LiberalTypeSynonyms
+    - RelaxedPolyRec
+``
 
 # Safety 
 Being sure that we can trust the code is very important, thus:
@@ -180,3 +229,61 @@ type family SumOf where
 ```
 is completely valid if you are sure, that SumOf should work only for pair of (any type and `Vector`), (`Vector` and any type) or (the same two types). Only if you can prove that it should never be extended further, use closed type families.
 
+
+# Proxy types
+Do not use proxy types, use modern Haskell's type application instead.  
+Proxy types are useful for passing type information around, without the need to provide data. For example, imagine we want to create a renderer typeclass, which would be able to generate images using either SVG or WebGL backends. In the most basic way we could implement it as follow:
+
+```
+data SVG   = SVG   deriving (Show)
+data WebGL = WebGL deriving (Show)
+
+class Renderable backend a where
+    render :: backend -> a -> Image
+
+instance Renderable SVG Circle    where render _ (Circle r) = ...
+instance Renderable SVG Rectangle where render _ (Rectangle w h) = ...
+
+s = render SVG (Circle 10)
+```
+
+There are few ugly design decisions here:
+* We have defined `SVG` and `WebGL` constructors and we will use them only to tell which renderer to use. They are not useful for anything more than that.
+* Every type instance have to discard it's first element, it is passed only to choose the right instance.
+
+Better (but still not the best) approach is to use Proxy instead. Proxy is defined as `data Proxy a = Proxy`:
+
+```
+data SVG
+data WebGL
+
+class Renderable backend a where
+    render :: Proxy backend -> a -> Image
+
+instance Renderable SVG Circle    where render _ (Circle r) = ...
+instance Renderable SVG Rectangle where render _ (Rectangle w h) = ...
+
+
+s = render (Proxy :: Proxy SVG) (Circle 10)
+```
+
+Using this approach:
+* We do not define constructors anymore, only types to choose the right instance, which is good
+* The code is much more verbose and hard to read, which is bad.
+
+We can use type applications for the rescue:
+
+```
+data SVG
+data WebGL
+
+class Renderable backend a where
+    render :: a -> Image
+
+instance Renderable SVG Circle    where render _ (Circle r) = ...
+instance Renderable SVG Rectangle where render _ (Rectangle w h) = ...
+
+
+s = render @SVG (Circle 10)
+```
+This approach is clear, concise and in modern Haskell style. In order to define the type class you need the `-XAllowAmbiguousTypes` extension, which basically lets you use in instance head type variables that are not deduced if not passed explicitely.
