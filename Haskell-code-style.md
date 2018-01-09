@@ -269,6 +269,7 @@ s = render (Proxy :: Proxy SVG) (Circle 10)
 
 Using this approach:
 * We do not define constructors anymore, only types to choose the right instance, which is good
+* We still need to discard first argument when defining the type class instance
 * The code is much more verbose and hard to read, which is bad.
 
 We can use type applications for the rescue:
