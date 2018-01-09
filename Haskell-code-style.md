@@ -127,13 +127,16 @@ Being sure that we can trust the code is very important, thus:
     makeLenses ''[Circle, Rectangle]
     ```
 
-  * Write single constructor data types with unnamed fields within a single line.  
+  * :warning: Use rarely! Only when you are sure nobody will ever need to access only one of these fields!  
+    Write single constructor data types with unnamed fields within a single line.  
+    
 
     ```
     data Rectangle = Rectangle Double Double deriving (Show)
     ```
   
-  * Write multiple constructor data types with unnamed fields in multiple lines:
+  * :warning: Use rarely! Only when you are sure nobody will ever need to access only one of these fields!  
+    Write multiple constructor data types with unnamed fields in multiple lines:
      
     ```
     data Shape 
