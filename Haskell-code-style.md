@@ -73,8 +73,8 @@ The following extensions are considered safe and you can use them freely. You ca
 # Imports
 Organizing your imports makes imported functions and modules easier to find in a file. They should be organized in three sections, each separated by a single empty line:
 * The first section contains `Prologue` and all `Prelude` like modules.
-* The second section contains all non-qualified imported functions.
-* The last section contains all qualified imported modules and functions.
+* The second section contains all qualified imported modules and functions.
+* The third section contains all non-qualified imported functions.
 
 There is no need to leave extra space for `qualified` keyword in first and second section.
 All imported functions in the second section should be named explicitly unless you intend to re-export the whole module.
@@ -83,10 +83,11 @@ For example, this is correct imports section:
 ```
 import Prologue
 
+import qualified Data.Map            as Map
+import qualified Control.Monad.State as State
+
 import Vector    (Vector (Vector), x)
 import Rectangle (Rectangle)
-
-import qualified Data.Map as Map
 ```
 
 # Safety 
