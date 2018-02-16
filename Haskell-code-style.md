@@ -72,17 +72,17 @@ The following extensions are considered safe and you can use them freely. You ca
 
 # Imports
 Organizing your imports makes imported functions and modules easier to find in a file. They should be organized in four sections, each separated by a single empty line:
-1. Modules to be re-exported, all imported using qualified syntax into `X` scope (see example below).
+1. Modules to be re-exported, all imported using `qualified` syntax into `X` scope (see example below).
 2. `Prologue` and all `Prelude` like modules.
 3. Qualified imported modules.
-4. Non-qualified imported modules with explicit function listings.
+4. Non-qualified imported modules with explicit function listings, unless you import really well-known module.
 
-There is no need to leave extra space for `qualified` keyword in first and second section.
-All imported functions in the second section should be named explicitly. All imports in third section should be listed explicitly unless you import really well known module.
+There is no need to leave extra space for `qualified` keyword in second and fourth section. Each section can be omitted if empty.
 
 For example, this is correct imports section:
 ```
 module MyModule (module MyModule, module X) where
+
 import qualified MyModule.Class as X
 
 import Prologue
