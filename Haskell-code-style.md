@@ -1,11 +1,11 @@
 # Code layout 
 * Indentations are always 4 spaces, no tabs are allowed.
-* Lines of code should not end with any empty spaces (most editor make it automatically for you)
+* Lines of code should not end with any empty spaces (most editors make it automatically for you)
 
 # Comments in code
-* Commenting code is a bad practice. Comments expire fast and are not validated. Code should be auto-explanatory. It should be written in such way, that reading it will guide you over what it does. If your code is too long or it is not obvious what it does by fast looking at it, you should split it over well-named functions.
-* Use comments to indicate bugs, todos and third party bugs (preferably with a link to a bug tracker / discussion)
-* Use comments to explain why your code is safe (as described in later chapter).
+* Commenting code is a bad practice. Comments expire fast and are not validated. A code should be auto-explanatory. It should be written in such way, that reading it will guide you over what it does. If your code is too long or it is not obvious what it does by fast looking at it, you should split it over well-named functions.
+* Use comments to indicate bugs, todos and third-party bugs (preferably with a link to a bug tracker/discussion)
+* Use comments to explain why your code is safe (as described in a later chapter).
 * Use comments to disable code while developing it.
 * Always use comments to indicate where a mathematical formula comes from.
 * Do not use comments otherwise.
@@ -13,11 +13,11 @@
 
 # Naming
 The following are general naming rules you should follow. There are more context-specific rules and you will find them in the following sections. 
-* Names in general (variables,functions,types) are written using camel case convention and it should be easily understandable what a particular name means. For example names like `a` or `b` are allowed in very specific use cases like `flip (a,b) = (b,a)`, however you cannot use them to keep temporary data in a where clause.
+* Names in general (variables, functions, types) are written using camel case convention and it should be easy to understand what a particular name means. For example, names like `a` or `b` are allowed in very specific use cases like `flip (a,b) = (b,a)`, however, you cannot use them to keep temporary data in a where clause.
 
 
 # Libraries
-* The basic library is `Prologue`, you should always disable `Prelude` auto import and import `Prologue` instead. Please be sure to read the source code of `Prologue`. In most cases it is compatible with `Prelude`, however it was designed with safety in the first place, so there are some basic differences. For example the `head` function returns value encoded in `Maybe`. If you want the unsafe behaviour, use `unsafeHead` instead.
+* The basic library is `Prologue`, you should always disable `Prelude` auto import and import `Prologue` instead. Please be sure to read the source code of `Prologue`. In most cases it is compatible with `Prelude`, however, it was designed with safety in the first place, so there are some basic differences. For example, the `head` function returns value encoded in `Maybe`. If you want the unsafe behavior, use `unsafeHead` instead.
 
 # Extensions
 The following extensions are considered safe and you can use them freely. You can even enable all of them in your stack config file:
@@ -44,6 +44,7 @@ The following extensions are considered safe and you can use them freely. You ca
 - GeneralizedNewtypeDeriving
 - InstanceSigs
 - LambdaCase
+- LiberalTypeSynonyms
 - MonadComprehensions
 - MonadFailDesugaring
 - MultiWayIf
@@ -52,10 +53,12 @@ The following extensions are considered safe and you can use them freely. You ca
 - NoImplicitPrelude
 - NumDecimals
 - OverloadedLabels
+- OverloadedStrings
 - PackageImports
 - QuasiQuotes
 - RankNTypes
 - RecursiveDo
+- RelaxedPolyRec
 - ScopedTypeVariables
 - StandaloneDeriving
 - TemplateHaskell
@@ -65,14 +68,12 @@ The following extensions are considered safe and you can use them freely. You ca
 - TypeFamilyDependencies
 - TypeOperators
 - ViewPatterns
-- LiberalTypeSynonyms
-- RelaxedPolyRec
 ```
 
 # Safety 
 Being sure that we can trust the code is very important, thus:
-* Every non total function should be marked unsafe. For example `unsafeHead (a:_) = a`.
-* You cannot use unsafe functions in any bigger code block - only in a very small utils that obviously prove that the usage of unsafe function is safe in this context. Such functions should be marked unsafe if they do not guarantee totality. Please use comments to describe why you use unsafe function and why it is safe in a particular context unless it is very obvious.
+* Every non-total function should be marked unsafe. For example, `unsafeHead (a:_) = a`.
+* You cannot use unsafe functions in any bigger code block - only in very small utils that obviously prove that the usage of an unsafe function is safe in this context. Such functions should be marked unsafe if they do not guarantee totality. Please use comments to describe why you use unsafe function and why it is safe in a particular context unless it is very obvious.
 * Never use irrefutable patterns. Anything like `Just a = foo` is always wrong code. Always.
 
 
@@ -115,15 +116,15 @@ Being sure that we can trust the code is very important, thus:
     makeLenses [''Rectangle, ''Circle, ''Line]
     ``` 
 
-  * Do not use names when writing multiple constructor data types. If you want to name your fields it is much better to create bundle of data types like:
+  * Do not use names when writing multiple constructor data types. If you want to name your fields it is much better to create a bundle of data types like:
 
     ```
     data Circle    = Circle    { _radius :: Double                    } deriving (Show)
     data Rectangle = Rectangle { _width  :: Double, _height :: Double } deriving (Show)
     data Shape
-      = ShapeCircle    Circle
-      | ShapeRectangle Rectangle
-      deriving (Show)
+        = ShapeCircle    Circle
+        | ShapeRectangle Rectangle
+        deriving (Show)
     makeLenses ''[Circle, Rectangle]
     ```
 
@@ -167,7 +168,7 @@ Names like `vector_x`, `vector_y`, `point_x` and `point_y` are automatically gen
 
 
 # Functional dependencies vs type families
-Do not use `Functional Dependencies`. Use `Type Families` instead. Type families provide greater mechanism then functional dependencies in 99% use cases. If you think you are in this 1% you are probably wrong. Type families are a little more verbose, however they provide much better code reusability, composability and much clearer contexts. 
+Do not use `Functional Dependencies`. Use `Type Families` instead. Type families provide greater mechanism then functional dependencies in 99% use cases. If you think you are in this 1% you are probably wrong. Type families are a little more verbose, however, they provide much better code reusability, composability and much clearer contexts. 
 
 For example, given
 
@@ -176,11 +177,11 @@ data Vector = Vector { _x :: Double, _y :: Double, _z :: Double } deriving (Show
 makeLenses ''Vector
 ```
 
-instance of
+instead of
 
 ```
 class Sum a b c | a b -> c where
-   add :: a -> b -> c
+    add :: a -> b -> c
 
 instance Sum Double Double Double where add = (+)
 instance Sum Double Vector Vector where add n              (Vector x y z)    = Vector (x+n)  (y+n)  (z+n)
@@ -193,7 +194,7 @@ you should write
 ```
 type family SumOf a b
 class Sum a b where
-   add :: a -> b -> SumOf a b
+    add :: a -> b -> SumOf a b
 
 type instance SumOf Double Double = Double
 type instance SumOf Vector Double = Vector
@@ -211,7 +212,7 @@ In order to make one of the issues with type families more obvious, consider the
 foo :: Sum a b c => a -> b -> Int
 ```
 
-It just means that we take two things `a` and `b`, which should be addable, but we don't care about the result (for example we are guaranteed it feels some constraints - like it could be printable) and we result an `Int`. We've got an unused type variable `c` in the context head, but there is currenlty no way to hide it (unless GHC supports ImpredicatibleContexts, but even then it would be an anti-pattern in such cases). So we cannot now define:
+It just means that we take two things `a` and `b`, which should be addable, but we don't care about the result (for example we are guaranteed it feels some constraints - like it could be printable) and we result in an `Int`. We've got an unused type variable `c` in the context head, but there is currently no way to hide it (unless GHC supports ImpredicatibleContexts, but even then it would be an anti-pattern in such cases). So we cannot now define:
 
 ```
 type Ctx a b = forall c. Sum a b
@@ -226,11 +227,11 @@ It will be rejected by the compiler.
 
 ```
 type family SumOf where
-  SumOf Vector a      = Vector
-  SumOf a      Vector = Vector
-  SumOf a      a      = a
+    SumOf Vector a      = Vector
+    SumOf a      Vector = Vector
+    SumOf a      a      = a
 ```
-is completely valid if you are sure, that SumOf should work only for pair of (any type and `Vector`), (`Vector` and any type) or (the same two types). Only if you can prove that it should never be extended further, use closed type families.
+is completely valid if you are sure, that `SumOf` should work only for a pair of (any type and `Vector`), (`Vector` and any type) or (the same two types). Only if you can prove that it should never be extended further, use closed type families.
 
 
 # Proxy types
@@ -244,7 +245,7 @@ data WebGL = WebGL deriving (Show)
 class Renderable backend a where
     render :: backend -> a -> Image
 
-instance Renderable SVG Circle    where render _ (Circle r) = ...
+instance Renderable SVG Circle    where render _ (Circle r)      = ...
 instance Renderable SVG Rectangle where render _ (Rectangle w h) = ...
 
 s = render SVG (Circle 10)
@@ -252,7 +253,7 @@ s = render SVG (Circle 10)
 
 There are few ugly design decisions here:
 * We have defined `SVG` and `WebGL` constructors and we will use them only to tell which renderer to use. They are not useful for anything more than that.
-* Every type instance have to discard it's first element, it is passed only to choose the right instance.
+* Every type instance have to discard its first element, it is passed only to choose the right instance.
 
 Better (but still not the best) approach is to use Proxy instead. Proxy is defined as `data Proxy a = Proxy`:
 
@@ -263,7 +264,7 @@ data WebGL
 class Renderable backend a where
     render :: Proxy backend -> a -> Image
 
-instance Renderable SVG Circle    where render _ (Circle r) = ...
+instance Renderable SVG Circle    where render _ (Circle r)      = ...
 instance Renderable SVG Rectangle where render _ (Rectangle w h) = ...
 
 
@@ -272,7 +273,7 @@ s = render (Proxy :: Proxy SVG) (Circle 10)
 
 Using this approach:
 * We do not define constructors anymore, only types to choose the right instance, which is good
-* We still need to discard first argument when defining the type class instance
+* We still need to discard the first argument when defining the type class instance
 * The code is much more verbose and hard to read, which is bad.
 
 We can use type applications for the rescue:
@@ -284,10 +285,10 @@ data WebGL
 class Renderable backend a where
     render :: a -> Image
 
-instance Renderable SVG Circle    where render (Circle r) = ...
+instance Renderable SVG Circle    where render (Circle r)      = ...
 instance Renderable SVG Rectangle where render (Rectangle w h) = ...
 
 
 s = render @SVG (Circle 10)
 ```
-This approach is clear, concise and in modern Haskell style. In order to define the type class you need the `-XAllowAmbiguousTypes` extension, which basically lets you use in instance head type variables that are not deduced if not passed explicitely.
+This approach is clear, concise and in modern Haskell style. In order to define the type class, you need the `-XAllowAmbiguousTypes` extension, which basically lets you use in instance head type variables that are not deduced if not passed explicitly.
