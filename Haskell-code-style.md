@@ -77,7 +77,7 @@ Organizing your imports makes imported functions and modules easier to find in a
 * The third section contains all non-qualified imported functions.
 
 There is no need to leave extra space for `qualified` keyword in first and second section.
-All imported functions in the second section should be named explicitly unless you intend to re-export the whole module.
+All imported functions in the second section should be named explicitly. All imports in third section should be listed explicitly unless you import really well known module.
 
 For example, this is correct imports section:
 ```
