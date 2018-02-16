@@ -90,7 +90,7 @@ import Prologue
 import qualified Data.Map            as Map
 import qualified Control.Monad.State as State
 
-import Vector    (Vector (Vector), x)
+import Vector    (Vector (Vector), test)
 import Rectangle (Rectangle)
 ```
 
@@ -104,7 +104,7 @@ import Prologue
 import qualified Data.Map            as Map
 import qualified Control.Monad.State as State
 
-import Vector    (Vector (Vector), x)
+import Vector    (Vector (Vector), test)
 import Rectangle (Rectangle)
 ```
 
