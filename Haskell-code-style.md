@@ -71,16 +71,20 @@ The following extensions are considered safe and you can use them freely. You ca
 ```
 
 # Imports
-Organizing your imports makes imported functions and modules easier to find in a file. They should be organized in three sections, each separated by a single empty line:
-* The first section contains `Prologue` and all `Prelude` like modules.
-* The second section contains all qualified imported modules and functions.
-* The third section contains all non-qualified imported functions.
+Organizing your imports makes imported functions and modules easier to find in a file. They should be organized in four sections, each separated by a single empty line:
+1. Modules to be re-exported, all imported using qualified syntax into `X` scope (see example below).
+2. `Prologue` and all `Prelude` like modules.
+3. Qualified imported modules.
+4. Non-qualified imported modules with explicit function listings.
 
 There is no need to leave extra space for `qualified` keyword in first and second section.
 All imported functions in the second section should be named explicitly. All imports in third section should be listed explicitly unless you import really well known module.
 
 For example, this is correct imports section:
 ```
+module MyModule (module MyModule, module X) where
+import qualified MyModule.Class as X
+
 import Prologue
 
 import qualified Data.Map            as Map
@@ -89,6 +93,21 @@ import qualified Control.Monad.State as State
 import Vector    (Vector (Vector), x)
 import Rectangle (Rectangle)
 ```
+
+If the module does not re-export anything, you should use the simplified form instead:
+
+```
+module MyModule where
+
+import Prologue
+
+import qualified Data.Map            as Map
+import qualified Control.Monad.State as State
+
+import Vector    (Vector (Vector), x)
+import Rectangle (Rectangle)
+```
+
 
 # Safety 
 Being sure that we can trust the code is very important, thus:
