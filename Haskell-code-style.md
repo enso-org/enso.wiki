@@ -245,7 +245,7 @@ instance Sum Vector Double where add (Vector x y z) n                 = Vector (
 instance Sum Vector Vector where add (Vector x y z) (Vector x' y' z') = Vector (x+x') (y+y') (z+z')
 ```
 
-In order to make one of the issues with type families more obvious, consider the following function type:
+In order to make one of the issues with functional dependencies more obvious, consider the following function type:
 
 ```
 foo :: Sum a b c => a -> b -> Int
