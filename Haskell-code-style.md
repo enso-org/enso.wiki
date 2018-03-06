@@ -113,7 +113,7 @@ import Rectangle (Rectangle)
 Being sure that we can trust the code is very important, thus:
 * Every non-total function should be marked unsafe. For example, `unsafeHead (a:_) = a`.
 * You cannot use unsafe functions in any bigger code block - only in very small utils that obviously prove that the usage of an unsafe function is safe in this context. Such functions should be marked unsafe if they do not guarantee totality. Please use comments to describe why you use unsafe function and why it is safe in a particular context unless it is very obvious.
-* Never use irrefutable patterns. Anything like `Just a = foo` is always wrong code. Always.
+* Never use irrefutable patterns. Anything like `Just a = foo` or `a : as = lst` is always wrong code. Always.
 
 
 # Code alignment
