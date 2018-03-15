@@ -24,7 +24,7 @@ n3.type = Just n1
 
 TERMS:
 
-    | Loc  | | Model    | Type      |
+      Loc    | Model    | Type      |
     +======+ +==========+===========+
 n1: | A_n1 | | 0 |  17  | Nothing   |
     +------+ +---+------+-----------+
