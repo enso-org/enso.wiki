@@ -84,8 +84,13 @@ One additional constraint when laying out the memory is that the nodes and links
 
 All in all, we'd like to end up with a layout like the following:
 ```
-+----++----+----+----++----+----+----++
-| x1 || n3 | n2 | n1 || l1 | l2 | l3 ||
-+----++----+----+----++----+----+----++
++----+  +----+----+----++----+----+----++
+| x1 |  | n3 | n2 | n1 || l1 | l2 | l3 ||
++----+  +----+----+----++----+----+----++
 ```
-It is sorted in a right-to-left order, because when we lay a node, we need to make sure that all of its children are already in the memory, so that we can get their addresses. In the example above there's one gotcha: the nodes actually form a cycle. Note, however, that we can safely not take into account the reference from `n2` to `l1`: all the information about the connection (`n1 -> l1 -> n2`) is encapsulated inside the link `l1`.
+It is sorted in a right-to-left order, because when we lay a node, we would like to make sure that all of its children are already in the memory, so that we can get their addresses. If you look at the picture below, you'll notice that the pointers actually do form a cycle: this means we cannot simply top-sort the pointers themselves. Instead, we sort the nodes with regard to links, which are guaranteed not to form a cycle. 
+![Luna Graph Overview](https://user-images.githubusercontent.com/3109645/37530518-0dfe6ee2-293a-11e8-8f55-45c8c7e5bf22.png)
+
+A reasonable question to ask is: 'what do we do with the cycles in pointers'? The answer is: we record the out-of-topological-order changes in pointer addresses in a map. Once we have processed a node completely, we may remove from the map all the entries its processing has introduced. This would mean that a map will never contain more entries than the largest number of out-edges of a node.
+
+If a node contains a reference to a collection of pointers, we process it just as we would one pointer, simply making more recursive calls of the function that will traverse the graph in reverse-topological-order.
