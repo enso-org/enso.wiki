@@ -73,6 +73,8 @@ Nodes are comprised of two main layers:
     * a pointer (`Ptr`) with an address of an associated struct
     * a collection of pointers: this may be any of the storable collections, most likely one of the wrappers for the C++ collections (`Data.IntSet.Cpp`, `Data.IntList.Cpp`, `Data.IntMap.Cpp`)
 
+* **Successors:** an auxiliary layer, containing the references to the links (which are otherwise anchored in the target node).
+
 * **Type:** a reference to the node containing the node's type. Note that this is a special case of the above.
 
 
@@ -94,3 +96,12 @@ It is sorted in a right-to-left order, because when we lay a node, we would like
 A reasonable question to ask is: 'what do we do with the cycles in pointers'? The answer is: we record the out-of-topological-order changes in pointer addresses in a map. Once we have processed a node completely, we may remove from the map all the entries its processing has introduced. This would mean that a map will never contain more entries than the largest number of out-edges of a node.
 
 If a node contains a reference to a collection of pointers, we process it just as we would one pointer, simply making more recursive calls of the function that will traverse the graph in reverse-topological-order.
+
+### The algorithm run example
+
+Re-using the example above: the topological order is `n1 -> n2 -> n3`, which means we will be processing the nodes in direction: `n3 -> n2 -> n1`. Now, the steps are the following:
+
+1. Allocate a chunk of memory large enough to hold: 3 nodes, 3 links and a 2-element set.
+2. Start with node `n3`. Copy it to the chunk of new memory.
+3. Get all the in-links of `n3`: `l2` and `l3`. For each of them, set its `Tgt` to the new address of `n3`.
+4. TBC
