@@ -17,7 +17,7 @@ l3 = Link n2 n3
 
 n1.type = Nothing
 n2.type = Nothing
-n3.type = Just n1
+n3.type = Just n1   -- according to what I've learned, this would be disallowed
 ```
 
 ## Memory Layout
@@ -33,7 +33,7 @@ n1: | A_n1 || 0 |  17  | Nothing   |
     +------++---+------+-----------+
 n2: | A_n2 || 1 | A_l1 | Nothing   |
     +------++---+------+-----------+
-n3: | A_n3 || 2 | A_x1 | Just A_n1 |
+n3: | A_n3 || 2 | A_x1 | Just A_n1 | -- same: reference to n1 disallowed
     +------++---+------+-----------+
 ```
 
@@ -86,22 +86,69 @@ One additional constraint when laying out the memory is that the nodes and links
 
 All in all, we'd like to end up with a layout like the following:
 ```
-+----+  +----+----+----++----+----+----++
-| x1 |  | n3 | n2 | n1 || l1 | l2 | l3 ||
-+----+  +----+----+----++----+----+----++
++--------++----+----+----++----+----+----++--------------++----++
+| header || n3 | n2 | n1 || l1 | l2 | l3 || structs_info || x1 ||
++--------++----+----+----++----+----+----++--------------++----++
 ```
-It is sorted in a right-to-left order, because when we lay a node, we would like to make sure that all of its children are already in the memory, so that we can get their addresses. If you look at the picture below, you'll notice that the pointers actually do form a cycle: this means we cannot simply top-sort the pointers themselves. Instead, we sort the nodes with regard to links, which are guaranteed not to form a cycle. 
+It is sorted in a right-to-left order, because when we lay a node, we would like to make sure that all of its children are already in the memory, so that we can get their addresses. If you look at the picture below, you'll notice that the pointers actually do form a cycle: this means we cannot simply top-sort the pointers themselves. Instead, we sort the nodes with regard to links, which are guaranteed not to form a cycle. (Not really: we won't, look below).
 ![Luna Graph Overview](https://user-images.githubusercontent.com/3109645/37530518-0dfe6ee2-293a-11e8-8f55-45c8c7e5bf22.png)
 
-A reasonable question to ask is: 'what do we do with the cycles in pointers'? The answer is: we record the out-of-topological-order changes in pointer addresses in a map. Once we have processed a node completely, we may remove from the map all the entries its processing has introduced. This would mean that a map will never contain more entries than the largest number of out-edges of a node.
+We need to create a "chunk header" and place it before any nodes in the memory, so that later, while deserializing, we can re-create the exact same graph we had before. One possible format is the following:
 
-If a node contains a reference to a collection of pointers, we process it just as we would one pointer, simply making more recursive calls of the function that will traverse the graph in reverse-topological-order.
+* size of the whole memory block
+* number of nodes
+* number of links
+* size of a node
+* size of a link
 
-### The algorithm run example
+so its size would be `5 * sizeOf(Int)`. This will allow us to know where to start looking for each entity. Note that we will be storing a node as a whole: not separating the layers in any way. 
 
-Re-using the example above: the topological order is `n1 -> n2 -> n3`, which means we will be processing the nodes in direction: `n3 -> n2 -> n1`. Now, the steps are the following:
+We also need information on the C++ containers we are appending to the memory. They are of varying sizes, so one reasonable format would be simply a list of sizes of each struct.
 
-1. Allocate a chunk of memory large enough to hold: 3 nodes, 3 links and a 2-element set.
-2. Start with node `n3`. Copy it to the chunk of new memory.
-3. Get all the in-links of `n3`: `l2` and `l3`. For each of them, set its `Tgt` to the new address of `n3`.
-4. TBC
+**EDIT:**
+After giving it some thought, I'm afraid topological sorting will have no benefits in this use case. Even though the links do form a DAG, it doesn't matter. What matters are the pointers, which form cycles. As we'll be adding more layers, will keep adding more cycles to the tangled spaghetti of pointers we already have (In the diagram above note that you can get from `n1` to `n2` and back only following the arrows and same for any other pair of nodes).
+
+**EDIT 2:**
+After I've learned that we actually never allow the nodes to keep pointers to anything other than links, the landscape has changed once again. This gives rise to a new (and arguably more efficient) way of serialization.
+
+The algorithm would be as follows:
+* Allocate a chunk of memory large enough to contain all the header, nodes, links and all the additional data structures and do some initial setup:
+    * Create the `header` as described above.
+    * Create the C++ structs header, also as described above.
+* Put all the links in memory, one after another. After placing each link, record its (old -> new) address mapping in a the memory map.
+* One by one, copy the nodes into memory. For each node `n`, do the following:
+    * Actually copy the node into the next free slot in the memory.
+    * For each of the node's C++ structs, copy it into the C++-structs section of the new memory and change the pointers on `n` to reflect the copying.
+    * For each of its outgoing links:
+        * Get the new address of this link: we'll call it `l`.
+        * Set the `Src` field of `l` to point to the new address of `n`.
+        * Set the reference in `n` to point to `&l`
+    * For each of its incoming links:
+        * Get the new address of this link: `l`.
+        * Set the `Tgt` field of `l` to point to the new address of `n`.
+        * Set the reference in `n` to point to `&l`
+* The links-memory-addresses map can be safely disposed of and we're done.
+
+### Algorithm run
+
+In the example above we would do the following:
+
+* Allocate memory:
+    * Allocate (S = sizeOf(header) + 3 * sizeOf(link) + 3 * sizeOf(node) + sizeOf(C++-header) + sizeOf(c++-1-elem-set)) -> memBlockPtr.
+    * Create an empty map `memMap` of type `Map (Ptr ()) (Ptr ())`.
+    * Construct the header: `{ total_size = S, numNodes = 3, numLinks = 3, sizeOfNode = sizeOf(node), sizeOfLink = sizeOf(link) }`
+    * Construct the C++ header and put it into the memory at `cppHeaderPtr = memBlockPtr + (numNodes * sizeOfNode + numLinks * sizeOfLink + sizeOf(header))`. Let `cppPtr = cppHeaderPtr + sizeOf(cppHeader)`.
+* Put the links `l1`, `l2` and `l3` into the memory, recording their new addresses as we did with pointers:
+    `memMap == { &l1: &new_l1, &l2: &new_l2, &l3: &new_l3 }`.
+* Put the nodes into the memory:
+    * put `n1` into memory at address `new_n1_addr`. It has no incoming links and no C++ references, but it has outgoing links `l1` and `l3`:
+        * let `new_l1_addr = memMap[&l1]` and `new_l3_addr = memMap[&l3]`.
+        * `new_l1_addr->Src = new_n1_addr` and `new_l3_addr->Src = new_n1_addr`.
+        * `new_n1_addr->succ[0] = new_l1_addr` and `new_n1_addr->succ[1] = new_l3_addr`.
+    * put `n2` into memory at address `new_n2_addr`. It has one incoming and one outgoing link and no C++ structs. Handle outgoing link analogously as above. For the incoming link `l1`:
+        * let `new_l1_addr = memMap[&l1]`.
+        * `new_l1_addr->Tgt = new_n2_addr`.
+        * `new_n2_addr->model[0] = new_l1_addr`.
+    * put `n3` into memory at address `new_n3_addr`. It has no outgoing links, two incoming links (`l2`, `l3`) and a reference to a C++ list `x1`. Before we handle  the outgoing links (same as above) we need to copy the contents of `x1` to the memory pointed to by `cppPtr` and set `&x1` to point to the same address as `cppPtr`.
+
+That should leave us with a continuous block of memory ready to be saved to disk or moved.
