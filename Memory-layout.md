@@ -17,7 +17,7 @@ l3 = Link n2 n3
 
 n1.type = Nothing
 n2.type = Nothing
-n3.type = Just n1   -- according to what I've learned, this would be disallowed
+n3.type = Just l1
 ```
 
 ## Memory Layout
@@ -33,7 +33,7 @@ n1: | A_n1 || 0 |  17  | Nothing   |
     +------++---+------+-----------+
 n2: | A_n2 || 1 | A_l1 | Nothing   |
     +------++---+------+-----------+
-n3: | A_n3 || 2 | A_x1 | Just A_n1 | -- same: reference to n1 disallowed
+n3: | A_n3 || 2 | A_x1 | Just A_l1 |
     +------++---+------+-----------+
 ```
 
