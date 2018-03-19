@@ -66,7 +66,7 @@ To focus the attention a bit, let us assume that we have two types of components
 
 ### Nodes
 
-Nodes are comprised of two main layers:
+Nodes comprise several layers, but to focus the attention we will only be using three (any other should be handled in an analogous fashion):
 
 * **Model:** describes the structure of the node. Contains a tag, telling us what the node is (so that we can later instantiate the right type when re-creating the node) and possibly many fields, which can be one of the three:
     * an `Int`, containing a value that may be and id or an integer-encoded string
