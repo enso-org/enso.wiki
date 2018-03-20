@@ -53,45 +53,55 @@ n3: | A_l3 || A_n2 | A_n3 |
 
 ### Dynamic structs
 
-`x1` is a C++'s `std::set` containing two elements:
+`x1` is a C++'s `std::deque` containing two elements:
 ```
      +------+------+
 x1:  | A_l1 | A_l2 +
      +------+------+
 ```
 
+### Visualization
+
+The above structs will have the following structure:
+![Luna Graph Overview](https://user-images.githubusercontent.com/3109645/37530518-0dfe6ee2-293a-11e8-8f55-45c8c7e5bf22.png)
+
+For simplicity's sake, the `x1` set was omitted, but it is not conceptually different from the other entities with respect to the way we are processing it.
+
 # SubIR
 
-To focus the attention a bit, let us assume that we have two types of components: nodes and links. If we need to add other types of nodes, the implementation will trivially follow from the design outlined below.
+Let us assume that we have two types of components: nodes and links. If we need to add other types of nodes, the implementation will trivially follow from the design outlined below.
 
 ### Nodes
 
 Nodes comprise several layers, but to focus the attention we will only be using three (any other should be handled in an analogous fashion):
 
 * **Model:** describes the structure of the node. Contains a tag, telling us what the node is (so that we can later instantiate the right type when re-creating the node) and possibly many fields, which can be one of the three:
-    * an `Int`, containing a value that may be and id or an integer-encoded string
-    * a pointer (`Ptr`) with an address of an associated struct
-    * a collection of pointers: this may be any of the storable collections, most likely one of the wrappers for the C++ collections (`Data.IntSet.Cpp`, `Data.IntList.Cpp`, `Data.IntMap.Cpp`)
+    * an `Int`, containing a value that may for example be an id or an integer-encoded string
+    * a pointer (`Ptr`) with an address of an associated `Link`
+    * a collection of pointers to `Links`: this may be any of the storable collections, most likely one of the wrappers for the C++ collections (`Data.IntSet.Cpp`, `Data.IntList.Cpp`, `Data.IntMap.Cpp`)
 
 * **Successors:** an auxiliary layer, containing the references to the links (which are otherwise anchored in the target node).
 
-* **Type:** a reference to the node containing the node's type. Note that this is a special case of the above.
+* **Type:** a reference to a `Link` pointing to the node containing the node's type. Note that this actually is a special case of the above.
 
 
 ### Layout after serialization
 
-Once we extract the IR subgroup, we'd like to save it in a continuous and compact fragment of memory. The main challenge is traversing and serializing the graph in the right order, so that we serialize each struct only once. One way of doing that is by topologically sorting the graph, so that we can know which node comes before which.
+Once we extract the IR subgroup, we'd like to save it in a continuous and compact fragment of memory.  One additional constraint when laying out the memory is that the nodes, links and the C++ collections be in three non-interweaving groups. This allows us to store them compactly (not storing each individual offset for the structs of the same size).
 
-One additional constraint when laying out the memory is that the nodes and links be in two non-interweaving groups. This makes sense, as it will allow us to store them more compactly (not storing each individual offset).
+Additionally, we want the chunk of the memory to be portable, that is: we want to be able to copy it to a new location and expect all the pointers to be valid. To achieve that, we will not be storing pointers (absolute memory addresses) but rather the offsets relative to the first element of the chunk. Later, when we move the whole block into a new location, we can just add this new location to each offset and end up with valid pointers.
 
 All in all, we'd like to end up with a layout like the following:
 ```
-+--------++----+----+----++----+----+----++--------------++----++
-| header || n3 | n2 | n1 || l1 | l2 | l3 || structs_info || x1 ||
-+--------++----+----+----++----+----+----++--------------++----++
++--------++------+------+------++-------+--------+-------++--------------++----++
+| header ||  l1  |  l2  |  l3  ||  n1   |   n2   |  n3   || structs_info || x1 ||
++--------++------+------+------++-------+--------+-------++--------------++----++
+Off:  0      H       H+L   H+2L   H+3L    H+3L+N   H+3L+2N     H+3L+3N     H+3L+3N+S
+
+where H = sizeOf(header), L = sizeOf(Link), N = sizeOf(node), S = sizeOf(structs_info)
 ```
-It is sorted in a right-to-left order, because when we lay a node, we would like to make sure that all of its children are already in the memory, so that we can get their addresses. If you look at the picture below, you'll notice that the pointers actually do form a cycle: this means we cannot simply top-sort the pointers themselves. Instead, we sort the nodes with regard to links, which are guaranteed not to form a cycle. (Not really: we won't, look below).
-![Luna Graph Overview](https://user-images.githubusercontent.com/3109645/37530518-0dfe6ee2-293a-11e8-8f55-45c8c7e5bf22.png)
+
+Note that the order in which links and nodes are placed doesn't matter, as long as they are in two groups and all links come before all nodes (this requirement is due to the algorithm we use to serialize the SubIR, see below).
 
 We need to create a "chunk header" and place it before any nodes in the memory, so that later, while deserializing, we can re-create the exact same graph we had before. One possible format is the following:
 
@@ -103,13 +113,9 @@ We need to create a "chunk header" and place it before any nodes in the memory, 
 
 so its size would be `5 * sizeOf(Int)`. This will allow us to know where to start looking for each entity. Note that we will be storing a node as a whole: not separating the layers in any way. 
 
-We also need information on the C++ containers we are appending to the memory. They are of varying sizes, so one reasonable format would be simply a list of sizes of each struct.
+We also need information on the C++ containers we are appending to the memory. They are of varying sizes, so one reasonable format of the C++ header would be simply a list of sizes of each struct. This will have varying sizes, but they will remain constant throughout the whole serialization process, so that's not an issue.
 
-**EDIT:**
-After giving it some thought, I'm afraid topological sorting will have no benefits in this use case. Even though the links do form a DAG, it doesn't matter. What matters are the pointers, which form cycles. As we'll be adding more layers, will keep adding more cycles to the tangled spaghetti of pointers we already have (In the diagram above note that you can get from `n1` to `n2` and back only following the arrows and same for any other pair of nodes).
-
-**EDIT 2:**
-After I've learned that we actually never allow the nodes to keep pointers to anything other than links, the landscape has changed once again. This gives rise to a new (and arguably more efficient) way of serialization.
+### Serialization
 
 The algorithm would be as follows:
 * Allocate a chunk of memory large enough to contain all the header, nodes, links and all the additional data structures and do some initial setup:
@@ -152,3 +158,13 @@ In the example above we would do the following:
     * put `n3` into memory at address `new_n3_addr`. It has no outgoing links, two incoming links (`l2`, `l3`) and a reference to a C++ list `x1`. Before we handle  the outgoing links (same as above) we need to copy the contents of `x1` to the memory pointed to by `cppPtr` and set `&x1` to point to the same address as `cppPtr`.
 
 That should leave us with a continuous block of memory ready to be saved to disk or moved.
+
+### Deserialization
+
+The deserialization process is fairly simple, as we are not re-attaching pointers in any way:
+* copy the chunk into a new memory location (`newPtr`)
+* traverse the new chunk, starting from `newPtr`:
+    * parse the header to know the number of links, nodes and C++ containers
+    * for each link/node/container `obj`:
+        * for any pointer (offset) `p` inside `obj` do `p := newPtr + p`
+        * use the objects `Storable` instance to reify the right `IR` struct.
