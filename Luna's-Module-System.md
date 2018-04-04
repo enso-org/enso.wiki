@@ -89,3 +89,75 @@ This section is just a dumping ground for points of discussion:
 - Perhaps it is a dramatic change, but classes could be unified with modules, and, providing nested modules, we could get the same functionality. Is there a benefit to having `class` and `module` as separate concepts and constructs? 
 - Interactions between module functionality and `Dynamic` (structurally-typed dynamic type). 
 - I feel like the Trait + Module or Interface + Module combination is a local maxima. It works well enough for most use cases, but isn't the ideal of what a module can do. In particular, it omits the ability to (backpack-style) parametrise code over a type made concrete at compile time. 
+
+## Notes from the Meeting (2018-04-04)
+What follows is a summary of the items discussed during the above meeting with regards to the shape of the Luna module system:
+
+- Merging the concepts of `class`, `module` and `interface`. A properly implemented module system can do this, and in Luna we have the ability to get it right. 
+- The final name for this unified concept is undecided, as `module` and `class` both have too much baggage. In the absence of any better options, however, `class` is the best so far.
+- The final syntactic form is also undecided, but should work with the syntactic changes coming to Luna.
+- Modules are _first-class values_. This means that they can me manipulated at runtime (e.g. selecting an implementation of `Map` based on the expected number of elements), and computed via dependent types. 
+- The unification of these concepts makes visualisation in the graphical syntax significantly easier, treating the module as a visual scope. 
+- A file must contain only a single module at the top level, disallowing multiple modules and top-level functions. We must, however, consider how this proscription interacts with the main function. The module should be named as for the file (e.g. `Containers/src/Data/Map.luna` can be imported as `import Containers.Data.Map`, making the top level module `Map` available). 
+- Import syntax for modules should be able to determine what is imported and where to, as well as any qualification. Some syntactic ideas follow:
+
+    ```
+    import Foo
+    import Foo as F
+    import Foo: <imports>
+    import Foo as F: <imports>
+    ```
+
+- Modules can be arbitrarily nested, accessed as expected from scopes. 
+- Modules can be declared with an arbitrary number of type parameters, and dependent types can be used to determine the correct types in complex cases where certain types determine other types. 
+- When used as a class modules work simply as expected:
+
+    ```
+    module Map k v = 
+        ...
+
+    val = Map.empty
+    ```
+
+- When used as an interface, they can either be directly implemented on the type `module Foo : Bar, Baz = ...`, or separately. They can be used to constrain behaviour. 
+
+    ```
+    foo : (a ~ Num b) => a -> Int
+    bar : (a ~ Foo) => a -> Text
+    ```
+
+    The equation `(a ~ Num b)` states that the type in `a` must behave like an instance of `Num b`, whether it is implemented the normal way or conforms in another way. It is also, of course, possible to constrain the type variable `b`: `a ~ Num Double`. When used as an interface, default implementations of methods can be provided, which can be overriden by implementing types, but the module can also just provide type signatures:
+
+    ```
+    module (a ~ Eq) => Foo a b = 
+        bar : a -> a -> b
+        baz : a -> b
+        quux : b -> b
+    ```
+
+- Anonymous modules are supported, though the syntax is currently undetermined: `foo = (module = x, y, x).init a b c`.
+- As first-class values, modules can be pattern matched on and destructured as expected for a class. 
+- While modules should include some visibility specification, this is being left until later, with the current default being set to public. 
+
+There are still some unresolved (at least moreso than the above) points that require further thought and discussion: 
+
+- Will the support for extension methods require orphan instances to be allowed? I suspect that it will, but I am not convinced yet. 
+- While it might be useful to allow defaulted types in interface implementations, this would potentially introduce different semantics between the 'type' and 'value' level in Luna. This can't happen as the language is dependently-typed and such a separation does not exist. 
+- Should Luna allow for multiple implementations of a module (e.g. `MonoidAdd` and `MonoidMult` for `Integer`)? If so, this would require disambiguation at the call-site. Syntax currently undetermined, but a _bad_ suggestion follows:
+
+    ```
+    module Int = ...
+
+    instance MonoidAdd for Monoid Int = 
+        mappend = +
+        mempty = 0
+
+    instance MonoidMult for Monoid Int = 
+        mappend = *
+        mempty = 1
+
+    myFunc : [Int] -> [Int]
+    myFunc xs = foldl Int@MonoidMult.mappend mempty xs
+    ```
+
+- Additionally, if a type implements two modules with clashing names, the same disambiguation machinery could be used to select an implementation to run. 
