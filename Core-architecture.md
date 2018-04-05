@@ -1,0 +1,2 @@
+# Components
+[Component](https://github.com/luna/luna-core/blob/master/core/src/OCI/IR/Component.hs) is the most basic entity the compiler structures are build upon. The most common components are IR nodes and links between them.
