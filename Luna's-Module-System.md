@@ -161,3 +161,4 @@ There are still some unresolved (at least moreso than the above) points that req
     ```
 
 - Additionally, if a type implements two modules with clashing names, the same disambiguation machinery could be used to select an implementation to run. 
+- How do we want to handle re-exports from modules? 
