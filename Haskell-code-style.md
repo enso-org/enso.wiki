@@ -77,7 +77,7 @@ Organizing your imports makes imported functions and modules easier to find in a
 3. Qualified imported modules.
 4. Non-qualified imported modules with explicit function listings, unless you import really well-known module.
 
-There is no need to leave extra space for `qualified` keyword in second and fourth section. Each section can be omitted if empty.
+There is no need to leave extra space for `qualified` keyword in second and fourth section. Each section can be omitted if empty. Additionally, when importing type constructors, list them explicitly rather than using `(..)`.
 
 For example, this is correct imports section:
 ```
